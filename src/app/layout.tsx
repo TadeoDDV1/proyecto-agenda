@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import {
   Bricolage_Grotesque,
   Instrument_Sans,
+  Instrument_Serif,
   IBM_Plex_Mono,
 } from "next/font/google";
 import "./globals.css";
@@ -25,14 +26,21 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Pauta — citas para cualquier oficio",
+  title: "Pauta — tu agenda sin huecos ni citas dobles",
   description:
-    "Agenda multi-vertical para barberías, salones, clínicas y consultorios: calendario por especialista, portal por giro y bot de WhatsApp sobre la misma disponibilidad.",
+    "Agenda por profesional, página pública y bot de WhatsApp para barberías, salones, clínicas, spas y consultorios. Una sola disponibilidad para web, WhatsApp y mostrador.",
 };
 
 export const viewport = {
-  themeColor: "#f4f1ea",
+  themeColor: "#EEEDE7",
   colorScheme: "light" as const,
 };
 
@@ -43,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${bricolage.variable} ${instrument.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${instrument.variable} ${instrumentSerif.variable} ${plexMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />

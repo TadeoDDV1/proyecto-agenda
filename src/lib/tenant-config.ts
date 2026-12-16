@@ -6,6 +6,7 @@
 export const FEATURE_KEYS = [
   "whatsappBot",
   "publicBooking",
+  "publicPage",
   "bitacoras",
   "reportes",
   "multiSucursal",
@@ -16,6 +17,7 @@ export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export const FEATURE_LABELS: Record<FeatureKey, string> = {
   whatsappBot: "Chatbot de WhatsApp",
   publicBooking: "Portal público de reservas",
+  publicPage: "Página pública del negocio (suscripción)",
   bitacoras: "Bitácoras e historial de clientes",
   reportes: "Reportes y exportación",
   multiSucursal: "Múltiples sucursales",
@@ -24,6 +26,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
 export const DEFAULT_FEATURES: Record<FeatureKey, boolean> = {
   whatsappBot: false,
   publicBooking: true,
+  publicPage: true,
   bitacoras: true,
   reportes: false,
   multiSucursal: false,

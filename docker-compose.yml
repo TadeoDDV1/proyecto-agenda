@@ -74,6 +74,8 @@ services:
     environment:
       DATABASE_URL: "postgresql://postgres:postgres@db:5432/proyecto_agenda?schema=public"
       JWT_SECRET: "${JWT_SECRET:-agenda_saas_dev_secret_2026_cambiar_en_produccion}"
+      # URL pública de la app; el bot la usa para armar links de vista previa/publicación.
+      APP_URL: "${APP_URL:-http://localhost:3000}"
       # La sesión de WhatsApp debe sobrevivir a los reinicios del contenedor.
       BOT_SESSION_DIR: "/data/wa-auth"
     volumes:
@@ -98,6 +100,8 @@ services:
       DATABASE_URL: "postgresql://postgres:postgres@db:5432/proyecto_agenda?schema=public"
       # Cambia este valor en producción (p. ej. desde .env.docker).
       JWT_SECRET: "${JWT_SECRET:-agenda_saas_dev_secret_2026_cambiar_en_produccion}"
+      # URL pública para los links de vista previa/publicación que envía el bot.
+      APP_URL: "${APP_URL:-http://localhost:3000}"
 
       # --- WhatsApp Cloud API (opcional) ---
       # Descomenta y completa solo si quieres activar el chatbot de WhatsApp.

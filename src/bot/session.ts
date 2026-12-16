@@ -20,8 +20,17 @@ import pino from "pino";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { handleInbound } from "@/lib/whatsapp/engine";
+import {
+  handleOwnerInbound,
+  isOwnerPhone,
+  tryLinkOwner,
+} from "@/lib/whatsapp/owner-engine";
 import { jidToWaId } from "@/lib/whatsapp/phone";
-import type { FlowContext } from "@/lib/whatsapp/types";
+import type {
+  EngineInput,
+  EngineResult,
+  FlowContext,
+} from "@/lib/whatsapp/types";
 
 const SESSION_ROOT = process.env.BOT_SESSION_DIR || ".wa-auth";
 const SESSION_TTL_MINUTES = 30;
@@ -81,6 +90,22 @@ function messageType(message: WAMessage["message"]): string {
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+function normalizeText(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+const OWNER_PANEL_WORDS = [
+  "mi pagina",
+  "panel",
+  "panel del negocio",
+  "dueno",
+];
 
 export class WhatsAppSession {
   private sock: WASocket | null = null;
@@ -433,17 +458,66 @@ export class WhatsAppSession {
       return;
     }
 
-    const result = await handleInbound({
-      tenant: await prisma.tenant.findUniqueOrThrow({
-        where: { id: this.tenantId },
-      }),
+    // Vinculación del WhatsApp del dueño con código temporal.
+    const link = await tryLinkOwner(this.tenantId, waId, text);
+    if (link.handled) {
+      await this.send(conversation.id, remoteJid, link.reply);
+      await prisma.whatsAppConversation.update({
+        where: { id: conversation.id },
+        data: {
+          state: "OWNER_MENU",
+          context: {} as Prisma.InputJsonValue,
+          expiresAt,
+          lastMessageAt: new Date(),
+        },
+      });
+      console.log(
+        `[wa:${this.tenantId}] ${waId} → OWNER_MENU (vinculación de dueño)`
+      );
+      return;
+    }
+
+    const tenant = await prisma.tenant.findUniqueOrThrow({
+      where: { id: this.tenantId },
+    });
+    const baseContext = conversation.context as unknown as FlowContext;
+    const baseInput: EngineInput = {
+      tenant,
       state: conversation.state,
-      context: conversation.context as unknown as FlowContext,
+      context: baseContext,
       waId,
       text,
       providerMessageId,
       expiresAt: conversation.expiresAt,
-    });
+    };
+
+    const owner = await isOwnerPhone(this.tenantId, waId);
+    let result: EngineResult;
+
+    if (owner) {
+      const normalized = normalizeText(text);
+      const wantsOwnerPanel = OWNER_PANEL_WORDS.includes(normalized);
+
+      if (wantsOwnerPanel) {
+        result = await handleOwnerInbound({
+          ...baseInput,
+          state: "OWNER_MENU",
+          context: {},
+        });
+      } else if (conversation.state.startsWith("OWNER_")) {
+        result = await handleOwnerInbound(baseInput);
+      } else if (baseContext.asCustomer === true) {
+        const customerResult = await handleInbound(baseInput);
+        result = {
+          ...customerResult,
+          context: { ...customerResult.context, asCustomer: true },
+        };
+      } else {
+        result = await handleOwnerInbound(baseInput);
+      }
+    } else {
+      result = await handleInbound(baseInput);
+    }
 
     for (const reply of result.replies) {
       await this.send(conversation.id, remoteJid, reply);

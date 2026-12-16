@@ -9,6 +9,9 @@
     "lint": "eslint",
     "bot": "tsx --env-file-if-exists=.env src/bot/index.ts",
     "bot:smoke": "tsx --env-file-if-exists=.env scripts/smoke-bot.ts",
+    "test": "vitest run",
+    "page:backfill": "tsx --env-file-if-exists=.env scripts/backfill-pages.ts",
+    "page:smoke": "tsx --env-file-if-exists=.env scripts/smoke-page.ts",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
     "db:studio": "prisma db studio"
@@ -43,6 +46,7 @@
     "prisma": "6.19.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.4"
   }
 }

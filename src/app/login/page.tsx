@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { loginAction } from "@/app/actions/auth";
 import Link from "next/link";
-import { AlertCircle, ArrowRight } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/AuthShell";
-import { Button, Card, Field, Input } from "@/components/ui";
+import { Button } from "@/components/ui";
+
+const inputClass = "input-base w-full rounded-[2px] px-3.5 py-3 text-[15px]";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,17 +50,14 @@ export default function LoginPage() {
   return (
     <AuthShell
       eyebrow="Bienvenido de nuevo"
-      title="Acceder al panel"
-      description="Gestiona tu agenda, equipo y clientes desde un solo lugar."
+      title="Entrar a tu panel"
+      description="Revisa la agenda del día, mueve citas y atiende los mensajes del negocio desde un solo lugar."
     >
-      <Card className="p-6 sm:p-8">
-        {/* Cuenta demo */}
-        <div className="mb-6 flex flex-col gap-3 rounded-[3px] border border-border bg-base p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div className="flex flex-col gap-3 border-y border-border py-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-dim">
-              Cuenta de demostración
-            </p>
-            <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
+            <p className="text-[12.5px] font-medium text-foreground">Cuenta de demostración</p>
+            <p className="mt-0.5 truncate font-mono text-[11.5px] text-muted">
               admin@barberiavintage.com
             </p>
           </div>
@@ -67,7 +66,7 @@ export default function LoginPage() {
             variant="secondary"
             size="sm"
             onClick={fillDemoCredentials}
-            className="flex-shrink-0 self-start sm:self-auto"
+            className="w-fit flex-shrink-0 rounded-[2px]"
           >
             Autocompletar
           </Button>
@@ -76,60 +75,75 @@ export default function LoginPage() {
         {error && (
           <div
             role="alert"
-            className="mb-5 flex items-center gap-2.5 rounded-[3px] border border-error/25 bg-error/10 p-3 text-xs text-error-text"
+            className="mt-5 flex items-start gap-2.5 border border-error/35 bg-error/10 px-3.5 py-3 text-[13px] leading-snug text-error-text"
           >
-            <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Field label="Correo electrónico" htmlFor="email">
-            <Input
+        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <div>
+            <label
+              htmlFor="email"
+              className="mb-1.5 block text-[13px] font-medium text-foreground"
+            >
+              Correo electrónico
+            </label>
+            <input
               id="email"
+              name="email"
               type="email"
               required
               autoComplete="email"
               placeholder="tu@negocio.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              className={inputClass}
             />
-          </Field>
+          </div>
 
-          <Field label="Contraseña" htmlFor="password">
-            <Input
+          <div>
+            <label
+              htmlFor="password"
+              className="mb-1.5 block text-[13px] font-medium text-foreground"
+            >
+              Contraseña
+            </label>
+            <input
               id="password"
+              name="password"
               type="password"
               required
               autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              className={inputClass}
             />
-          </Field>
+          </div>
 
           <Button
             type="submit"
             loading={loading}
-            rightIcon={<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
-            className="mt-2 w-full"
+            className="mt-2 h-12 w-full rounded-[2px] text-[15px]"
           >
             {loading ? "Verificando..." : "Ingresar"}
           </Button>
         </form>
 
-        <div className="mt-6 border-t border-border pt-6 text-center">
-          <p className="text-xs text-dim">
+        <div className="mt-7 border-t border-border pt-5">
+          <p className="text-[13px] text-muted">
             ¿Sin cuenta aún?{" "}
             <Link
               href="/register"
-              className="text-muted underline underline-offset-2 transition hover:text-foreground"
+              className="font-medium text-foreground underline decoration-border-strong underline-offset-4 transition hover:decoration-foreground"
             >
               Registrar negocio
             </Link>
           </p>
         </div>
-      </Card>
+      </div>
     </AuthShell>
   );
 }

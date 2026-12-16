@@ -1,21 +1,51 @@
-import { prisma } from "@/lib/prisma";
 import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { BrandMark } from "@/components/BrandMark";
+import { TimetableBoard } from "@/components/landing/TimetableBoard";
+import { EntriesSection } from "@/components/landing/EntriesSection";
+import { VerticalsRail } from "@/components/landing/VerticalsRail";
+import { PageTemplatePreview } from "@/components/landing/PageTemplatePreview";
+import styles from "@/components/landing/Landing.module.css";
 
-// La portada muestra métricas en vivo desde la base de datos: se renderiza en
-// cada petición. Sin esto, Next intenta prerenderizarla y el build exige una
-// base de datos accesible (falla en Docker y en CI).
+// La portada consulta el tenant demo para el CTA: se renderiza en cada
+// petición. Sin esto, Next intenta prerenderizarla y el build exige una base
+// de datos accesible (falla en Docker y en CI).
 export const dynamic = "force-dynamic";
-import { buttonClasses } from "@/components/ui";
-import { ProductPreview } from "@/components/ProductPreview";
-import { VERTICALS, VERTICAL_IDS } from "@/lib/verticals";
-import {
-  ArrowRight,
-  CalendarDays,
-  Globe2,
-  ShieldCheck,
-  MessageCircle,
-  Check,
-} from "lucide-react";
+
+function QrMark() {
+  const size = 15;
+  const finders: Array<[number, number]> = [
+    [0, 0],
+    [10, 0],
+    [0, 10],
+  ];
+  const inFinder = (x: number, y: number) =>
+    finders.some(([fx, fy]) => x >= fx && x < fx + 5 && y >= fy && y < fy + 5);
+
+  const cells: Array<[number, number]> = [];
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (inFinder(x, y)) continue;
+      if ((x * 7 + y * 11 + x * y * 3) % 5 < 2) cells.push([x, y]);
+    }
+  }
+
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true" focusable="false">
+      <rect width={size} height={size} fill="#F8F8F4" />
+      {cells.map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#121412" />
+      ))}
+      {finders.map(([x, y]) => (
+        <g key={`${x}-${y}`}>
+          <rect x={x} y={y} width="5" height="5" fill="#121412" />
+          <rect x={x + 1} y={y + 1} width="3" height="3" fill="#F8F8F4" />
+          <rect x={x + 2} y={y + 2} width="1" height="1" fill="#121412" />
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 export default async function HomePage() {
   const demoTenant = await prisma.tenant.findFirst({
@@ -26,447 +56,395 @@ export default async function HomePage() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <div className="min-h-screen flex flex-col bg-base text-foreground">
-      {/* ─── Navbar ─── */}
-      <header className="sticky top-0 z-50 border-b border-border bg-base/85 backdrop-blur-xl">
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
-          <Link href="/" className="group flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[3px] border border-accent/35 bg-accent-soft font-display text-sm text-accent transition group-hover:border-accent/60">
-              P
-            </span>
-            <span className="font-display text-[15px] tracking-tight text-foreground">
-              Pauta
-            </span>
+    <div className={styles.page}>
+      <a href="#contenido" className={styles.skip}>
+        Saltar al contenido
+      </a>
+
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <Link href="/" className={styles.brand} aria-label="Pauta, inicio">
+            <BrandMark size={30} />
+            <span className={styles.brandWord}>Pauta</span>
           </Link>
 
-          <nav
-            aria-label="Secciones"
-            className="hidden items-center gap-7 text-xs font-medium text-muted md:flex"
-          >
-            <a href="#producto" className="transition hover:text-foreground">
-              Producto
-            </a>
-            <a href="#giros" className="transition hover:text-foreground">
-              Giros
-            </a>
-            <a href="#funciones" className="transition hover:text-foreground">
-              Funciones
-            </a>
-            <a href="#demo" className="transition hover:text-foreground">
-              Demo
-            </a>
+          <nav aria-label="Secciones" className={styles.nav}>
+            <a href="#producto">Producto</a>
+            <a href="#giros">Giros</a>
+            <a href="#pagina">Página</a>
+            <a href="#demo">Demo</a>
           </nav>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/login"
-              className={buttonClasses("ghost", "sm", "text-muted")}
-            >
+          <div className={styles.headerActions}>
+            <Link href="/login" className={styles.loginLink}>
               Iniciar sesión
             </Link>
-            <Link href="/register" className={buttonClasses("primary", "sm")}>
-              Crear cuenta
+            <Link href="/register" className={styles.primaryBtn}>
+              Crear mi página
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="flex-1">
-        {/* ─── Hero ─── */}
-        <section id="producto" className="relative scroll-mt-24 overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[560px]"
-            style={{
-              background:
-                "radial-gradient(60% 80% at 30% 0%, rgba(31,59,255,0.08) 0%, rgba(31,59,255,0) 70%)",
-            }}
-          />
-
-          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-12 lg:gap-10 lg:pb-24">
-            <div className="lg:col-span-6">
-              <p className="mb-5 inline-flex items-center gap-2 rounded-[2px] border border-accent/40 bg-accent-soft px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
-                Citas · Equipo · WhatsApp
-              </p>
-
-              <h1 className="max-w-xl font-display text-[2.9rem] leading-[0.94] tracking-[-0.05em] text-foreground text-balance sm:text-6xl lg:text-[4.5rem]">
-                Cualquier oficio.{" "}
-                <span className="text-accent">Una sola agenda.</span>
-              </h1>
-
-              <p className="mt-6 max-w-md text-sm leading-relaxed text-muted sm:text-base">
-                Barberías, salones, clínicas y consultorios. Elige tu giro,
-                carga tu catálogo y recibe citas por web, WhatsApp y mostrador
-                sobre la misma disponibilidad.
-              </p>
-
-              <div className="mt-9 flex flex-wrap items-center gap-3">
-                <Link href="/register" className={buttonClasses("primary", "lg")}>
-                  <span>Abrir mi agenda</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-
-                <Link href={demoHref} className={buttonClasses("secondary", "lg")}>
-                  <span>Ver demo en vivo</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-dim">
-                <span>Sin tarjeta</span>
-                <span aria-hidden="true">·</span>
-                <span>Catálogo precargado</span>
-                <span aria-hidden="true">·</span>
-                <span>Datos aislados por negocio</span>
-              </p>
+      <main id="contenido" className={styles.main}>
+        {/* Hero-tablero */}
+        <section className={styles.hero} aria-labelledby="hero-title">
+          <div className={styles.heroCopy}>
+            <h1 id="hero-title" className={styles.heroTitle}>
+              Tu agenda, sin huecos ni citas dobles.
+            </h1>
+            <p className={styles.heroLead}>
+              Pauta reúne la reserva web, WhatsApp y mostrador en un tablero por profesional. Tú
+              defines horarios y descansos; el sistema rechaza cualquier cruce.
+            </p>
+            <div className={styles.heroActions}>
+              <Link href="/register" className={styles.primaryBtnLg}>
+                Abrir mi agenda
+              </Link>
+              <Link href={demoHref} className={styles.secondaryBtnLg}>
+                Ver tablero real
+              </Link>
             </div>
+            <p className={styles.heroNote}>
+              14 giros con catálogo inicial. Sin tarjeta para empezar.
+            </p>
+          </div>
 
-            <div className="lg:col-span-6">
-              <ProductPreview />
-            </div>
+          <div className={styles.heroBoard}>
+            <TimetableBoard />
           </div>
         </section>
 
-        {/* ─── Franja de datos ─── */}
-        <section className="border-y border-border bg-surface">
-          <div className="mx-auto max-w-6xl sm:px-6">
-            <div className="grid gap-px bg-border sm:grid-cols-3">
-              {[
-                {
-                  value: "14 giros",
-                  label: "barbería, salón, dental, spa, fisio y más con vocabulario propio",
-                },
-                {
-                  value: "Portal por giro",
-                  label: "plantilla Studio o Clinic, con acento y secciones según el negocio",
-                },
-                {
-                  value: "Una sola agenda",
-                  label: "web, WhatsApp y mostrador con las mismas reglas",
-                },
-              ].map((stat) => (
-                <div key={stat.value} className="bg-surface px-5 py-7 sm:px-6">
-                  <p className="font-display text-xl text-foreground">
-                    {stat.value}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">
-                    {stat.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <EntriesSection />
 
-        {/* ─── Giros ─── */}
-        <section id="giros" className="scroll-mt-24 border-b border-border">
-          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="eyebrow">Giros</p>
-                <h2 className="mt-3 font-display text-2xl tracking-tight text-foreground sm:text-3xl">
-                  Si vive de citas, entra.
+        <VerticalsRail />
+
+        {/* Tu página, hecha a tu medida */}
+        <section id="pagina" className={styles.pagina} aria-labelledby="pagina-title">
+          <div className={styles.container}>
+            <div className={styles.pageSplit}>
+              <div className={styles.pageCopy}>
+                <h2 id="pagina-title" className={styles.sectionTitle}>
+                  Tu página,{" "}
+                  <span className={styles.editorialWord}>hecha a tu medida</span>
                 </h2>
-              </div>
-              <p className="max-w-md text-xs leading-relaxed text-muted">
-                Cada giro trae vocabulario, catálogo y portal propios. La agenda,
-                los estados y la reserva son los mismos.
-              </p>
-            </div>
+                <p className={styles.pageLead}>
+                  Con la suscripción de página eliges plantilla, secciones y color. Tu micrositio
+                  sale con tu nombre, tu catálogo y tu acento, sin repetir el diseño de otro
+                  negocio del mismo giro. Publícalo y recibe reservas ahí mismo.
+                </p>
 
-            <ul className="mt-8 grid grid-cols-2 border-l border-t border-border sm:grid-cols-3 lg:grid-cols-4">
-              {VERTICAL_IDS.map((id) => {
-                const vertical = VERTICALS[id];
-                return (
-                  <li
-                    key={id}
-                    className="flex items-center gap-2.5 border-b border-r border-border bg-surface px-4 py-3"
-                  >
-                    <span
-                      className="h-2 w-2 flex-shrink-0"
-                      style={{ backgroundColor: vertical.accent }}
-                    />
-                    <span className="text-xs font-medium text-foreground">
-                      {vertical.label}
-                    </span>
-                    <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.08em] text-dim">
-                      {vertical.portal.template}
-                    </span>
+                <ol className={styles.steps}>
+                  <li>
+                    <span className={styles.stepNum}>01</span>
+                    <div>
+                      <strong className={styles.stepTitle}>Elige la plantilla</strong>
+                      <p className={styles.stepText}>
+                        Estudio, Clínica, Compacta o Ritual según el oficio y el tono del negocio.
+                      </p>
+                    </div>
                   </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
+                  <li>
+                    <span className={styles.stepNum}>02</span>
+                    <div>
+                      <strong className={styles.stepTitle}>Ajusta secciones y color</strong>
+                      <p className={styles.stepText}>
+                        Tu diseño y tu paleta quedan reservados: otro negocio del mismo giro no
+                        puede repetirlos.
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span className={styles.stepNum}>03</span>
+                    <div>
+                      <strong className={styles.stepTitle}>Publica y recibe reservas</strong>
+                      <p className={styles.stepText}>
+                        La página toma la disponibilidad real y confirma citas en la misma agenda.
+                      </p>
+                    </div>
+                  </li>
+                </ol>
 
-        {/* ─── Funciones ─── */}
-        <section
-          id="funciones"
-          className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-6 sm:py-24"
-        >
-          <div className="max-w-xl">
-            <p className="eyebrow">
-              Diseño &amp; Operación
-            </p>
-            <h2 className="mt-3 font-display text-3xl tracking-tight text-foreground text-balance sm:text-4xl">
-              Un sistema.{" "}
-              <span className="text-accent">Cualquier oficio.</span>
-            </h2>
-            <p className="mt-4 text-sm leading-relaxed text-muted">
-              La misma agenda para barbería, salón, dental o consultorio. Cambia
-              el vocabulario, el catálogo y el acento; no la lógica de reserva.
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-4 lg:grid-cols-3">
-            {/* Calendario */}
-            <article className="group flex flex-col rounded-[4px] border border-border bg-surface p-6 transition hover:border-border-strong lg:col-span-2">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-[3px] border border-border bg-surface-raised text-accent">
-                    <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <h3 className="text-sm font-semibold text-foreground">
-                    Agenda por profesional y recurso
-                  </h3>
-                  <p className="mt-2 max-w-md text-xs leading-relaxed text-muted">
-                    Cada profesional con su columna, sus turnos y sus descansos.
-                    Consultorios, cabinas o sillones cuando el giro los necesita,
-                    con citas de web, WhatsApp y mostrador en la misma rejilla.
-                  </p>
+                <div className={styles.actions}>
+                  <Link href="/register" className={styles.primaryBtnLg}>
+                    Crear mi página
+                  </Link>
+                  <Link href={demoHref} className={styles.secondaryBtnLg}>
+                    Ver ejemplo
+                  </Link>
                 </div>
               </div>
 
-              <div
-                className="mt-6 grid grid-cols-3 gap-2"
-                aria-hidden="true"
-              >
-                {[
-                  { name: "Mateo", color: "#C2410C", blocks: [58, 34, 22] },
-                  { name: "Valentina", color: "#7C3AED", blocks: [26, 62, 40] },
-                  { name: "Lucas", color: "#0F766E", blocks: [44, 28, 56] },
-                ].map((person) => (
+              <div className={styles.pagesWall}>
+                <PageTemplatePreview />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Operación sin citas dobles y WhatsApp */}
+        <section className={styles.ops} aria-labelledby="operacion-title">
+          <div className={styles.container}>
+            <div className={styles.opRow}>
+              <div className={styles.opCopy}>
+                <h2 id="operacion-title" className={styles.sectionTitle}>
+                  Sin citas dobles, aunque entren tres a la vez.
+                </h2>
+                <p className={styles.opLead}>
+                  Cada cita ocupa un profesional y una franja exacta. El sistema revisa turnos,
+                  descansos y duración antes de confirmar, y la base de datos rechaza cualquier
+                  cruce.
+                </p>
+                <ul className={styles.rules}>
+                  <li>
+                    <span className={styles.ruleLabel}>Zona horaria</span>
+                    <p className={styles.ruleText}>
+                      La agenda usa la zona IANA del negocio. Un cliente que reserva desde otra
+                      ciudad ve la hora correcta.
+                    </p>
+                  </li>
+                  <li>
+                    <span className={styles.ruleLabel}>Turnos y descansos</span>
+                    <p className={styles.ruleText}>
+                      Cada profesional tiene horario y pausas. El hueco se calcula con la
+                      duración exacta del servicio.
+                    </p>
+                  </li>
+                  <li>
+                    <span className={styles.ruleLabel}>Cruce bloqueado</span>
+                    <p className={styles.ruleText}>
+                      PostgreSQL impide que dos citas ocupen el mismo lugar a la misma hora,
+                      aunque lleguen en el mismo segundo.
+                    </p>
+                  </li>
+                </ul>
+              </div>
+
+              <div className={styles.opVisual}>
+                <figure className={styles.conflict}>
+                  <div className={styles.panelHead}>
+                    <span className={styles.panelTitle}>Valentina, hoy</span>
+                    <span className={styles.mono}>10:00 a 11:30</span>
+                  </div>
                   <div
-                    key={person.name}
-                    className="rounded-[3px] border border-border bg-base p-2.5"
+                    className={styles.conflictBody}
+                    role="img"
+                    aria-label="Ejemplo de agenda: la solicitud de 10:30 a 11:00 se rechaza porque se cruza con una cita confirmada de 10:00 a 10:45; queda ofrecido el hueco de 11:00 a 11:30."
                   >
-                    <div className="mb-2 flex items-center gap-1.5">
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: person.color }}
-                      />
-                      <span className="text-[10px] font-medium text-muted">
-                        {person.name}
-                      </span>
+                    <div className={styles.conflictRail} aria-hidden="true">
+                      <span>10:00</span>
+                      <span>10:30</span>
+                      <span>11:00</span>
+                      <span>11:30</span>
                     </div>
-                    <div className="flex flex-col gap-1.5">
-                      {person.blocks.map((height, i) => (
-                        <div
-                          key={i}
-                          className="w-full rounded-[3px] border border-border-subtle bg-surface-raised"
-                          style={{ height }}
-                        />
-                      ))}
+                    <div className={styles.conflictCol}>
+                      <div className={styles.conflictExisting}>
+                        <span className={styles.mono}>10:00 a 10:45</span>
+                        <strong>Corte + barba</strong>
+                        <span className={styles.originTag}>Web, confirmada</span>
+                      </div>
+                      <div className={styles.conflictRejected}>
+                        <span className={styles.mono}>10:30 a 11:00</span>
+                        <strong>Corte clásico</strong>
+                        <span className={styles.rejectTag}>Rechazada, se cruza 15 min</span>
+                      </div>
+                      <div className={styles.conflictOffer}>
+                        <span className={styles.mono}>11:00 a 11:30</span>
+                        <strong>Hueco que se ofrece</strong>
+                      </div>
                     </div>
                   </div>
-                ))}
+                  <figcaption className={styles.figCaption}>
+                    Dos solicitudes simultáneas no pueden ganar el mismo lugar. La segunda recibe
+                    el siguiente hueco libre.
+                  </figcaption>
+                </figure>
               </div>
-            </article>
+            </div>
 
-            {/* Portal */}
-            <article className="group flex flex-col justify-between rounded-[4px] border border-border bg-surface p-6 transition hover:border-border-strong">
-              <div>
-                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-[3px] border border-border bg-surface-raised text-accent">
-                  <Globe2 className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  Portal por giro
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted">
-                  Plantilla Studio para barbería, salón o spa; Clinic para dental,
-                  médico o fisio. Tratamientos, equipo, primera visita y barra de
-                  reserva persistente. Tus clientes eligen sin app.
+            <div className={`${styles.opRow} ${styles.opRowReverse}`}>
+              <div className={styles.opCopy}>
+                <h2 className={styles.sectionTitle}>Tu WhatsApp agenda de verdad.</h2>
+                <p className={styles.opLead}>
+                  El bot consulta la misma disponibilidad que la web y el mostrador. Ofrece solo
+                  huecos libres, confirma, mueve o cancela citas y deja el registro en el tablero.
                 </p>
-              </div>
-
-              <div
-                className="mt-5 flex items-center gap-2 rounded-[3px] border border-border bg-base px-3 py-2.5 font-mono text-[11px] text-accent"
-                aria-hidden="true"
-              >
-                <span className="text-dim">/b/</span>
-                <span className="truncate">dental-norte</span>
-              </div>
-            </article>
-
-            {/* Solapamientos */}
-            <article className="group flex flex-col justify-between rounded-[4px] border border-border bg-surface p-6 transition hover:border-border-strong">
-              <div>
-                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-[3px] border border-border bg-surface-raised text-success-text">
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <h3 className="text-sm font-medium text-foreground">
-                  Concurrencia blindada
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted">
-                  Zona horaria IANA por tenant, descansos respetados y exclusión en
-                  PostgreSQL para garantizar cero citas dobles.
-                </p>
-              </div>
-
-              <ul className="mt-5 space-y-2" aria-hidden="true">
-                {[
-                  "Turnos y descansos respetados",
-                  "Duración exacta por servicio",
-                  "Constraint de exclusión en BD",
-                ].map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-center gap-2 text-[11px] text-muted"
-                  >
-                    <Check
-                      className="h-3.5 w-3.5 flex-shrink-0 text-success-text"
-                      strokeWidth={2.5}
-                    />
-                    {item}
+                <ul className={styles.rules}>
+                  <li>
+                    <span className={styles.ruleLabel}>Horarios reales</span>
+                    <p className={styles.ruleText}>
+                      No responde con una lista fija: lee el catálogo, los profesionales y los
+                      descansos del día.
+                    </p>
                   </li>
-                ))}
-              </ul>
-            </article>
+                  <li>
+                    <span className={styles.ruleLabel}>Cita registrada</span>
+                    <p className={styles.ruleText}>
+                      Cada reserva del chat entra con origen WhatsApp y bloquea el hueco para los
+                      demás canales.
+                    </p>
+                  </li>
+                  <li>
+                    <span className={styles.ruleLabel}>Traspaso a persona</span>
+                    <p className={styles.ruleText}>
+                      Si el mensaje se sale del guion, la conversación pasa al equipo en lugar de
+                      inventar una respuesta.
+                    </p>
+                  </li>
+                </ul>
 
-            {/* WhatsApp */}
-            <article className="group flex flex-col justify-between rounded-[4px] border border-border bg-surface p-6 transition hover:border-border-strong sm:flex-row sm:items-center sm:gap-8 lg:col-span-2">
-              <div>
-                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-[3px] border border-border bg-surface-raised text-accent">
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <div className={styles.qrConnect}>
+                  <div className={styles.qrBox} aria-hidden="true">
+                    <QrMark />
+                  </div>
+                  <div>
+                    <p className={styles.qrTitle}>
+                      <span className={styles.statusDot} aria-hidden="true" />
+                      Vincula tu número con un código QR
+                    </p>
+                    <p className={styles.qrText}>
+                      Escanea el código desde el panel y el bot empieza a contestar con la
+                      disponibilidad del negocio.
+                    </p>
+                  </div>
                 </div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  Bot de WhatsApp con código QR
-                </h3>
-                <p className="mt-2 max-w-md text-xs leading-relaxed text-muted">
-                  Vincula tu número en 30 segundos. El motor determinista atiende
-                  a tus clientes día y noche: consulta horarios disponibles, agenda y
-                  permite cancelar citas sin intervención humana.
-                </p>
               </div>
 
-              <div
-                className="mt-5 w-full max-w-[260px] self-start rounded-[4px] border border-border bg-base p-3.5 sm:mt-0 sm:self-center"
-                aria-hidden="true"
-              >
-                <div className="flex items-center gap-1.5 pb-2 mb-2 border-b border-border-subtle">
-                  <span className="h-2 w-2 rounded-full bg-success" />
-                  <span className="text-[10px] font-medium text-muted">Bot en WhatsApp</span>
-                </div>
-                <p className="text-[11px] leading-relaxed text-foreground">
-                  ¡Cita confirmada! Te esperamos hoy a las <strong className="text-accent">10:00</strong> con <span className="underline">Dra. Ríos</span> para tu <span className="font-medium">limpieza dental</span>.
-                </p>
-                <div className="mt-2.5 flex items-center justify-end gap-1 text-[9px] text-success-text">
-                  <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                  Agendada en sistema
-                </div>
+              <div className={styles.opVisual}>
+                <figure className={styles.waReceipt}>
+                  <div className={styles.panelHead}>
+                    <span className={styles.panelTitle}>WhatsApp del negocio</span>
+                    <span className={styles.mono}>10:42</span>
+                  </div>
+                  <div
+                    className={styles.waThread}
+                    role="img"
+                    aria-label="Conversación de ejemplo: una paciente pregunta por limpieza dental, el bot ofrece 10:00 con la Dra. Ríos o 12:30 con el Dr. Mena, la paciente elige 10:00 y el bot confirma la cita para mañana."
+                  >
+                    <div className={`${styles.bubble} ${styles.incoming}`}>
+                      Hola, ¿tienen limpieza dental mañana?
+                      <span className={styles.bubbleTime}>10:42</span>
+                    </div>
+                    <div className={`${styles.bubble} ${styles.outgoing}`}>
+                      Sí. Mañana hay 10:00 con la Dra. Ríos o 12:30 con el Dr. Mena. ¿Cuál te
+                      acomoda?
+                      <span className={styles.bubbleTime}>10:42</span>
+                    </div>
+                    <div className={`${styles.bubble} ${styles.incoming}`}>
+                      10:00
+                      <span className={styles.bubbleTime}>10:43</span>
+                    </div>
+                    <div className={`${styles.bubble} ${styles.outgoing}`}>
+                      Listo: limpieza dental mañana a las 10:00 con la Dra. Ríos. Te mando un
+                      recordatorio un día antes.
+                      <span className={styles.bubbleTime}>10:43</span>
+                    </div>
+                  </div>
+                  <div className={styles.receiptFoot}>
+                    <span className={styles.okNote}>Cita guardada en la agenda</span>
+                    <span className={styles.mono}>Origen WhatsApp</span>
+                  </div>
+                  <figcaption className={styles.figCaption}>
+                    Conversación de ejemplo. Cada respuesta consulta los huecos reales del
+                    tablero.
+                  </figcaption>
+                </figure>
               </div>
-            </article>
+            </div>
           </div>
         </section>
 
-        {/* ─── Demo ─── */}
-        <section id="demo" className="scroll-mt-24 border-y border-border bg-surface">
-          <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
-            <div>
-              <p className="eyebrow">
-                Demostración en vivo
-              </p>
-              <h2 className="mt-3 font-display text-3xl tracking-tight text-foreground text-balance sm:text-4xl">
-                Recorre una agenda real en marcha.
-              </h2>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
-                Prueba el portal como cliente o entra al panel con los datos
-                precargados del negocio de ejemplo.
-              </p>
-            </div>
+        {/* Demo CTA */}
+        <section id="demo" className={styles.demo} aria-labelledby="demo-title">
+          <div className={styles.container}>
+            <div className={styles.demoGrid}>
+              <div>
+                <h2 id="demo-title" className={styles.demoTitle}>
+                  Prueba la demo con una barbería real.
+                </h2>
+                <p className={styles.demoLead}>
+                  La demo es un negocio precargado: entra a reservar como cliente o abre el panel
+                  para ver la agenda por dentro.
+                </p>
+              </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
-              <Link href={demoHref} className={buttonClasses("primary", "lg")}>
-                <span>Reservar en la demo</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link href="/admin" className={buttonClasses("secondary", "lg")}>
-                Abrir panel
-              </Link>
+              <div className={styles.demoAction}>
+                <label htmlFor="demo-url" className={styles.demoLabel}>
+                  Dirección de la demo
+                </label>
+                <input
+                  id="demo-url"
+                  className={styles.demoField}
+                  value="/b/barberia-vintage"
+                  readOnly
+                  spellCheck={false}
+                />
+                <div className={styles.demoButtons}>
+                  <Link href={demoHref} className={styles.primaryBtnLg}>
+                    Reservar en la demo
+                  </Link>
+                  <Link href="/admin" className={styles.secondaryBtnLg}>
+                    Abrir panel
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* ─── Footer ─── */}
-      <footer className="border-t border-border bg-surface/40">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-10 sm:flex-row sm:items-start sm:justify-between sm:px-6">
-          <div className="max-w-xs">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-[3px] border border-accent/35 bg-accent-soft font-display text-xs text-accent">
-                A
-              </span>
-              <span className="font-display text-sm text-foreground">
-                Pauta
-              </span>
+      <footer className={styles.footer}>
+        <div className={styles.container}>
+          <div className={styles.footerTop}>
+            <div className={styles.footerBrand}>
+              <Link href="/" className={styles.brand} aria-label="Pauta, inicio">
+                <BrandMark size={30} />
+                <span className={styles.brandWord}>Pauta</span>
+              </Link>
+              <p>
+                Agenda, página pública y WhatsApp para negocios que viven de citas. Una sola
+                disponibilidad para tu equipo y tus clientes.
+              </p>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-dim">
-              Citas para barberías, salones, clínicas y consultorios. Una agenda
-              clara para tu equipo y tus clientes.
-            </p>
+
+            <div className={styles.footerCols}>
+              <div>
+                <p className={styles.footerHeading}>Producto</p>
+                <ul>
+                  <li>
+                    <a href="#producto">Tablero</a>
+                  </li>
+                  <li>
+                    <a href="#giros">Giros</a>
+                  </li>
+                  <li>
+                    <a href="#pagina">Mi página</a>
+                  </li>
+                  <li>
+                    <Link href={demoHref}>Demo</Link>
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <p className={styles.footerHeading}>Cuenta</p>
+                <ul>
+                  <li>
+                    <Link href="/login">Entrar</Link>
+                  </li>
+                  <li>
+                    <Link href="/register">Crear cuenta</Link>
+                  </li>
+                  <li>
+                    <Link href="/admin">Panel</Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
           </div>
 
-          <div className="flex gap-12 text-xs">
-            <div>
-              <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.12em] text-dim">
-                Producto
-              </p>
-              <ul className="space-y-2 text-muted">
-                <li>
-                  <a href="#funciones" className="transition hover:text-foreground">
-                    Funciones
-                  </a>
-                </li>
-                <li>
-                  <Link href={demoHref} className="transition hover:text-foreground">
-                    Demo
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/admin" className="transition hover:text-foreground">
-                    Panel
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.12em] text-dim">
-                Cuenta
-              </p>
-              <ul className="space-y-2 text-muted">
-                <li>
-                  <Link href="/login" className="transition hover:text-foreground">
-                    Entrar
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="transition hover:text-foreground">
-                    Crear cuenta
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div className="border-t border-border-subtle">
-          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-4 text-[11px] text-dim sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <p>© {currentYear} Pauta. Todos los derechos reservados.</p>
-            <p className="font-mono text-[10px]">
-              Next.js · Prisma · PostgreSQL
-            </p>
+          <div className={styles.footerBottom}>
+            <p>© {currentYear} Pauta.</p>
+            <p>Agenda para negocios que viven de citas.</p>
           </div>
         </div>
       </footer>

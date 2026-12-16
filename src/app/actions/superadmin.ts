@@ -5,6 +5,12 @@ import { hashPassword } from "@/lib/auth";
 import { requireSuperadmin } from "@/lib/superadmin";
 import { registrarAuditoria } from "@/lib/audit";
 import { FEATURE_KEYS, parseFeatures, type Plan } from "@/lib/tenant-config";
+import {
+  SUBSCRIPTION_PROVIDERS,
+  SUBSCRIPTION_STATUSES,
+  type SubscriptionProvider,
+  type SubscriptionStatusValue,
+} from "@/lib/billing/plans";
 import { UserRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
@@ -170,6 +176,85 @@ export async function updateTenantByAdminAction(formData: FormData) {
   } catch (err) {
     console.error("Error al actualizar negocio:", err);
     return { success: false, error: "No se pudo guardar la configuración." };
+  }
+}
+
+/** Crea o actualiza la suscripción de página de un negocio. */
+export async function updateSubscriptionByAdminAction(
+  formData: FormData
+): Promise<{ success: true } | { success: false; error: string }> {
+  const actor = await requireSuperadmin();
+
+  const tenantId = (formData.get("tenantId") as string)?.trim();
+  if (!tenantId) return { success: false, error: "Falta el identificador del negocio." };
+
+  const plan =
+    ((formData.get("plan") as string) || "").trim().toUpperCase() || "PAGE";
+
+  const status = (formData.get("status") as string)?.trim() as SubscriptionStatusValue;
+  if (!SUBSCRIPTION_STATUSES.includes(status)) {
+    return { success: false, error: "Estado de suscripción inválido." };
+  }
+
+  const provider = (formData.get("provider") as string)?.trim() as SubscriptionProvider;
+  if (!SUBSCRIPTION_PROVIDERS.includes(provider)) {
+    return { success: false, error: "Proveedor de suscripción inválido." };
+  }
+
+  const rawPeriodEnd = ((formData.get("currentPeriodEnd") as string) || "").trim();
+  let currentPeriodEnd: Date | null = null;
+  if (rawPeriodEnd) {
+    const parsed = new Date(rawPeriodEnd);
+    if (Number.isNaN(parsed.getTime())) {
+      return { success: false, error: "La fecha de fin de periodo no es válida." };
+    }
+    currentPeriodEnd = parsed;
+  }
+
+  const cancelValue = formData.get("cancelAtPeriodEnd");
+  const cancelAtPeriodEnd = cancelValue === "on" || cancelValue === "true";
+
+  try {
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { name: true, slug: true },
+    });
+    if (!tenant) return { success: false, error: "El negocio no existe." };
+
+    await prisma.subscription.upsert({
+      where: { tenantId },
+      update: {
+        plan,
+        status,
+        provider,
+        currentPeriodEnd,
+        cancelAtPeriodEnd,
+      },
+      create: {
+        tenantId,
+        plan,
+        status,
+        provider,
+        currentPeriodEnd,
+        cancelAtPeriodEnd,
+      },
+    });
+
+    await registrarAuditoria({
+      actor: actor.email,
+      accion: "actualizar_suscripcion",
+      objetivo: tenant.slug,
+      detalle: `${tenant.name} · ${status} · plan ${plan} · proveedor ${provider}${
+        currentPeriodEnd ? ` · vence ${currentPeriodEnd.toISOString()}` : ""
+      }`,
+    });
+
+    revalidatePath("/superadmin");
+    revalidatePath(`/superadmin/negocios/${tenantId}`);
+    return { success: true };
+  } catch (err) {
+    console.error("Error al actualizar suscripción:", err);
+    return { success: false, error: "No se pudo guardar la suscripción." };
   }
 }
 

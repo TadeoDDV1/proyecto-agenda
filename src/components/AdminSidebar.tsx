@@ -20,6 +20,7 @@ import {
   Store,
   MessageSquare,
   ShieldCheck,
+  Globe,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -98,6 +99,7 @@ export function AdminSidebar({
     { href: "/admin/sesiones", name: "Sesiones", icon: ShieldCheck },
     { name: config.terms.customers, href: "/admin/clientes", icon: Contact },
     { name: "WhatsApp", href: "/admin/whatsapp", icon: MessageCircle },
+    { name: "Mi página", href: "/admin/mi-pagina", icon: Globe },
     { name: "Configuración", href: "/admin/configuracion", icon: Settings },
   ];
 

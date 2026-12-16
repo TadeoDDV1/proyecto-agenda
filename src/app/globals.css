@@ -1,31 +1,31 @@
 @import "tailwindcss";
 
 /* ───────────────────────────────────────────────
-   Riel — Sistema de diseño
-   Papel · tinta · ultramar · tablero de horarios
+   Riel 2.0 “El tablero” — Sistema de diseño
+   Papel de plano · tinta · ultramar · tablero de horarios
    ─────────────────────────────────────────────── */
 :root {
   /* Superficies de papel */
-  --base: #f4f1ea;
-  --surface: #faf8f3;
-  --surface-raised: #eae5da;
-  --surface-overlay: #e2dcce;
+  --base: #eeede7;
+  --surface: #f8f8f4;
+  --surface-raised: #e4e2d9;
+  --surface-overlay: #dad8ce;
 
   /* Bordes hairline */
-  --border: #cfc8ba;
-  --border-subtle: #e0dbcf;
-  --border-strong: #a9a294;
+  --border: #c5c6bd;
+  --border-subtle: #dcdbd3;
+  --border-strong: #9c9e95;
 
   /* Tipografía */
-  --text: #121210;
-  --text-muted: #4a4740;
-  /* WCAG AA sobre papel (≈4.7:1). */
-  --text-dim: #6f6a5f;
+  --text: #121412;
+  --text-muted: #52564f;
+  /* WCAG AA sobre papel (#eeede7) y hueso (#f8f8f4). */
+  --text-dim: #646861;
 
   /* Acento señal (ultramar) */
   --accent: #1f3bff;
   --accent-hover: #1730d8;
-  --accent-soft: #e4e7ff;
+  --accent-soft: #e2e5ff;
   --accent-fg: #ffffff;
   /* Alias de compatibilidad (énfasis de texto) */
   --accent-warm: #1f3bff;
@@ -47,7 +47,7 @@
   /* Riel no usa sombras: la jerarquía es línea + espacio. */
   --shadow-panel: none;
   --shadow-float: none;
-  --surface-hover: #e2dcce;
+  --surface-hover: #e4e2d9;
 
   /* Aliases de fuente (compatibilidad) */
   --font-dm-sans: var(--font-instrument);
@@ -58,39 +58,11 @@
 
 /* ───────────────────────────────────────────────
    Tema claro — se activa con [data-theme="light"]
-   Mantiene la misma estructura y contraste AA.
+   Usa la misma paleta Riel 2.0 de :root: no la pisa
+   con blanco/índigo para no romper landing ni auth.
    ─────────────────────────────────────────────── */
 :root[data-theme="light"] {
-  --base: #fbfbfd;
-  --surface: #ffffff;
-  --surface-raised: #f4f4f8;
-  --surface-overlay: #ffffff;
-
-  --border: #e3e3ea;
-  --border-subtle: #ededf2;
-  --border-strong: #cfcfda;
-
-  --text: #14141c;
-  --text-muted: #55555f;
-  --text-dim: #6b6b78;
-
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: rgba(79, 70, 229, 0.1);
-  --accent-fg: #ffffff;
-  --accent-warm: #4338ca;
-  --accent-dim: #3730a3;
-
-  --success: #059669;
-  --success-text: #047857;
-  --warning: #b45309;
-  --warning-text: #92400e;
-  --error: #dc2626;
-  --error-text: #b91c1c;
-  --info: #0284c7;
-  --info-text: #0369a1;
-
-  --ring: rgba(79, 70, 229, 0.35);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -124,6 +96,7 @@
   /* Tipografía */
   --font-sans: var(--font-instrument);
   --font-serif: var(--font-bricolage);
+  --font-editorial: var(--font-instrument-serif);
   --font-mono: var(--font-plex-mono);
 
   /* Animaciones */
@@ -265,10 +238,10 @@ body {
 
 .eyebrow::before {
   content: "";
-  width: 18px;
+  width: 14px;
   height: 1px;
   flex-shrink: 0;
-  background: linear-gradient(90deg, var(--accent), transparent);
+  background: var(--accent);
 }
 
 .eyebrow-plain {
@@ -279,16 +252,11 @@ body {
   color: var(--text-dim);
 }
 
-/* Filete decorativo de latón. */
+/* Filete de separación. */
 .gold-rule {
   height: 1px;
   border: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--accent) 55%, transparent),
-    transparent
-  );
+  background: var(--border);
 }
 
 /* Número editorial de métrica. */

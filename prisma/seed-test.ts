@@ -1,5 +1,10 @@
-import { PrismaClient, UserRole, AppointmentStatus } from "@prisma/client";
+import { PrismaClient, UserRole, AppointmentStatus, Vertical } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { ensureSubscription } from "../src/lib/billing/subscription";
+import { publishBusinessPageForTenant } from "../src/lib/page-builder/design";
+import { defaultSectionsFor } from "../src/lib/page-builder/registry";
+import { paletteFromLegacyTheme } from "../src/lib/page-builder/palette";
+import { prisma as appPrisma } from "../src/lib/prisma";
 
 const prisma = new PrismaClient();
 
@@ -25,6 +30,9 @@ async function main() {
   await prisma.customer.deleteMany();
   await prisma.staffProfile.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.businessPage.deleteMany();
+  await prisma.subscription.deleteMany();
+  await prisma.tenantOwnerPhone.deleteMany();
   await prisma.tenant.deleteMany();
 
   const hash = await bcrypt.hash(PASS, 10);
@@ -41,6 +49,7 @@ async function main() {
       phone: "+52 55 4123 8899",
       address: "Av. Insurgentes Sur 1205, Col. Del Valle, CDMX",
       currency: "MXN",
+      vertical: Vertical.BARBERSHOP,
     },
   });
 
@@ -305,6 +314,7 @@ async function main() {
       phone: "+52 961 123 4567",
       address: "Blvd. Belisario Domínguez 250, Tuxtla Gutiérrez, Chiapas",
       currency: "MXN",
+      vertical: Vertical.HAIR_SALON,
     },
   });
 
@@ -391,6 +401,53 @@ async function main() {
     },
   });
 
+  // =========================================================
+  // SUSCRIPCIONES ACTIVAS Y PÁGINAS PUBLICADAS
+  // =========================================================
+  const periodEnd = new Date();
+  periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+
+  await ensureSubscription(t1.id, { status: "ACTIVE", currentPeriodEnd: periodEnd });
+  await ensureSubscription(t2.id, { status: "ACTIVE", currentPeriodEnd: periodEnd });
+
+  const page1 = await publishBusinessPageForTenant(t1.id, {
+    templateId: "studio",
+    sections: defaultSectionsFor("studio"),
+    palette: paletteFromLegacyTheme("TERRACOTTA"),
+  });
+  if (!page1.ok) {
+    throw new Error(`No se pudo publicar la página de "${t1.name}": ${page1.message}`);
+  }
+
+  const page2 = await publishBusinessPageForTenant(t2.id, {
+    templateId: "studio",
+    sections: defaultSectionsFor("studio"),
+    palette: paletteFromLegacyTheme("SAGE"),
+  });
+  if (!page2.ok) {
+    throw new Error(`No se pudo publicar la página de "${t2.name}": ${page2.message}`);
+  }
+
+  const paginas = await prisma.businessPage.findMany({
+    where: { tenantId: { in: [t1.id, t2.id] } },
+    include: { tenant: { select: { name: true, slug: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  console.log("🏷️  Páginas publicadas:");
+  for (const pagina of paginas) {
+    console.log(
+      `   ${pagina.tenant.slug} | ${pagina.status} | plantilla ${pagina.templateId} | diseño ${pagina.designSignature?.slice(0, 12) ?? "—"} | publicada ${pagina.publishedAt?.toISOString() ?? "—"}`
+    );
+  }
+  const ajustes = [...page1.adjustments, ...page2.adjustments];
+  if (ajustes.length > 0) {
+    console.log("   Ajustes automáticos de unicidad:");
+    for (const nota of ajustes) {
+      console.log(`   · ${nota}`);
+    }
+  }
+  console.log("");
+
   console.log("✅ Datos creados\n");
   console.log("Tenants: 2 | Usuarios: 8 | Colaboradores: 5 | Servicios: 7 | Citas: 9\n");
   console.log("CREDENCIALES (contraseña para todas: " + PASS + ")");
@@ -416,5 +473,6 @@ main()
     process.exit(1);
   })
   .finally(async () => {
+    await appPrisma.$disconnect();
     await prisma.$disconnect();
   });

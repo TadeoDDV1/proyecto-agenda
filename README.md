@@ -45,6 +45,15 @@ npm run bot
 
 # Prueba de humo del bot: reserva, consulta y cancela contra la base real
 npm run bot:smoke
+
+# Tests unitarios del page builder (no requieren base de datos)
+npm test
+
+# Backfill: activa suscripción y publica páginas de negocios existentes
+npm run page:backfill
+
+# Prueba de humo de suscripción y page builder contra la base real
+npm run page:smoke
 ```
 
 ---
@@ -65,15 +74,68 @@ El bot usa **Baileys** (WhatsApp Web no oficial) desde un worker Node separado d
 > Baileys no es la API oficial: un uso intensivo puede provocar bloqueos. Por
 > eso conviene un número exclusivo para el bot, nunca el principal del salón.
 
+---
+
+## 🏷️ Suscripción de página y page builder
+
+Cada negocio puede publicar su propia página pública con un diseño y una paleta
+únicos dentro de la plataforma.
+
+- **Suscripción:** al registrarse, el negocio queda con suscripción `PENDING`.
+  Un superadministrador la activa manualmente desde `/superadmin` (en v1 la
+  activación es manual, `provider = MANUAL`; el modelo ya reserva los ids del
+  proveedor para conectar pagos después). Solo un negocio activo, con la
+  feature `publicPage` y suscripción `ACTIVE` o `TRIAL` vigente, puede publicar
+  y mostrar su página.
+- **Página pública (`/b/[slug]`):** el page builder la arma con 4 plantillas
+  con identidad visual propia (`studio` Estudio, `clinic` Clínica, `compact`
+  Ficha y `ritual` Ritual), componentes con variantes reales (`hero`,
+  `services`, `team`, `reviews`, `space`, `hours`, `contact`), copy adaptado al
+  vocabulario de cada giro y paletas curadas de 8 familias con contraste
+  validado. La identidad visual es Riel 2.0 “El tablero” (papel de plano,
+  tinta, ultramar y retícula de horarios).
+- **Unicidad de diseño y color:** dos páginas publicadas no pueden compartir
+  `layoutSignature`, `colorSignature` ni `designSignature`. Si el diseño o la
+  paleta preferidos ya están ocupados (o son demasiado parecidos a los de otra
+  página publicada), el dominio ajusta automáticamente variantes/orden de las
+  secciones y asigna la siguiente paleta libre; los ajustes se muestran al
+  publicar.
+- **Panel del dueño (`/admin/mi-pagina`):** mesa de trabajo con vista previa
+  real en iframe (escritorio/móvil), elegir plantilla, secciones, orden,
+  variantes y paleta libre, guardado automático de borradores, publicación y
+  despublicación. Tras registrarse, el dueño llega con
+  `/admin/mi-pagina?bienvenida=1` a un checklist de primeros pasos.
+- **WhatsApp del dueño:** el dueño vincula su número con el código temporal
+  generado en `/admin/whatsapp`. Desde ese WhatsApp puede usar el flujo
+  **«Armar mi página»** para elegir plantilla, secciones, orden y estilo y
+  publicar su página con confirmación. El bot usa `APP_URL` para armar los
+  links de vista previa y publicación.
+
+Comandos relacionados:
+
+```bash
+# Tests unitarios del page builder (registro, paletas, firmas y unicidad pura)
+npm test
+
+# Backfill idempotente: activa suscripciones de negocios activos sin suscripción
+# y publica páginas faltantes, borradores o páginas sin firmas
+npm run page:backfill
+
+# Smoke test de integración contra la base real: publicación concurrente,
+# unicidad de firmas y bloqueo por suscripción PENDING
+npm run page:smoke
+```
 
 ---
 
 ## 🌐 Rutas Principales
 
 - `/`: Portada SaaS con métricas en tiempo real de la base de datos.
-- `/b/barberia-vintage`: Portal público de agendamiento para clientes del negocio de demostración.
+- `/b/[slug]`: Página pública del negocio (page builder + reservas). Demo: `/b/barberia-vintage`.
 - `/admin`: Panel de control y agenda del negocio.
+- `/admin/mi-pagina`: Editor de la página pública del negocio (plantilla, secciones, paleta, vista previa y publicación).
 - `/admin/whatsapp`: Conexión del bot, QR y actividad reciente del canal.
+- `/superadmin`: Panel de plataforma, incluida la activación manual de suscripciones.
 
 ---
 

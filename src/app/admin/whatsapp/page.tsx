@@ -14,6 +14,10 @@ import { requireTenant } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isWorkerOnline } from "@/lib/whatsapp/worker";
 import { WhatsAppPanel } from "@/components/WhatsAppPanel";
+import {
+  OwnerLinkPanel,
+  type OwnerPhoneItem,
+} from "@/components/OwnerLinkPanel";
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 import { BotToggle } from "@/components/BotToggle";
 import { updateWhatsAppConfigAction } from "@/app/actions/admin";
@@ -41,30 +45,52 @@ export default async function AdminWhatsAppPage() {
 
   const since = sevenDaysAgo();
 
-  const [account, conversations, whatsappAppointments, messages7d, messages] =
-    await Promise.all([
-      prisma.whatsAppAccount.findUnique({ where: { tenantId: tenant.id } }),
-      prisma.whatsAppConversation.count({ where: { tenantId: tenant.id } }),
-      prisma.appointment.count({
-        where: { tenantId: tenant.id, source: "WHATSAPP" },
-      }),
-      prisma.whatsAppMessage.count({
-        where: { tenantId: tenant.id, createdAt: { gte: since } },
-      }),
-      prisma.whatsAppMessage.findMany({
-        where: { tenantId: tenant.id },
-        orderBy: { createdAt: "desc" },
-        take: 8,
-        include: {
-          conversation: {
-            select: {
-              waId: true,
-              customer: { select: { fullName: true } },
-            },
+  const [
+    account,
+    conversations,
+    whatsappAppointments,
+    messages7d,
+    messages,
+    ownerPhones,
+  ] = await Promise.all([
+    prisma.whatsAppAccount.findUnique({ where: { tenantId: tenant.id } }),
+    prisma.whatsAppConversation.count({ where: { tenantId: tenant.id } }),
+    prisma.appointment.count({
+      where: { tenantId: tenant.id, source: "WHATSAPP" },
+    }),
+    prisma.whatsAppMessage.count({
+      where: { tenantId: tenant.id, createdAt: { gte: since } },
+    }),
+    prisma.whatsAppMessage.findMany({
+      where: { tenantId: tenant.id },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      include: {
+        conversation: {
+          select: {
+            waId: true,
+            customer: { select: { fullName: true } },
           },
         },
-      }),
-    ]);
+      },
+    }),
+    prisma.tenantOwnerPhone.findMany({
+      where: { tenantId: tenant.id },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+
+  const ownerPhoneItems: OwnerPhoneItem[] = ownerPhones.map((item) => ({
+    id: item.id,
+    phone: item.phone,
+    label: item.label,
+    createdAt: item.createdAt.toISOString(),
+  }));
+  const ownerCodeActive = Boolean(
+    tenant.ownerLinkCode &&
+      tenant.ownerLinkCodeExpiresAt &&
+      tenant.ownerLinkCodeExpiresAt.getTime() > Date.now()
+  );
 
   const qrDataUrl = account?.qr
     ? await QRCode.toDataURL(account.qr, {
@@ -186,6 +212,17 @@ export default async function AdminWhatsAppPage() {
             }
             publicNumber={tenant.whatsappNumber}
             conversationCount={conversations}
+          />
+
+          <OwnerLinkPanel
+            ownerLinkCode={tenant.ownerLinkCode ?? null}
+            ownerLinkCodeExpiresAt={
+              tenant.ownerLinkCodeExpiresAt
+                ? tenant.ownerLinkCodeExpiresAt.toISOString()
+                : null
+            }
+            codeActive={ownerCodeActive}
+            ownerPhones={ownerPhoneItems}
           />
 
           <Card className="p-5 sm:p-6">

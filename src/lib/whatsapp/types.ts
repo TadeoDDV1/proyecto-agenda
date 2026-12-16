@@ -6,6 +6,11 @@
  */
 
 import type { ConversationState, Tenant } from "@prisma/client";
+import type {
+  PagePalette,
+  PaletteFamily,
+  SectionConfig,
+} from "@/lib/page-builder/types";
 
 export interface SlotChoice {
   time: string;
@@ -53,6 +58,30 @@ export interface FlowContext {
   customerName?: string;
   appointments?: AppointmentChoice[];
   appointmentId?: string;
+
+  /** Flujo del dueño para armar su página pública desde WhatsApp. */
+  /** El dueño está usando el bot como cliente; se mantiene hasta pedir el panel. */
+  asCustomer?: boolean;
+  /** El menú del dueño espera confirmación para despublicar la página. */
+  awaitingUnpublish?: boolean;
+  /** Plantillas mostradas en OWNER_PAGE_TEMPLATE (ids en orden). */
+  pageTemplateChoices?: string[];
+  /** Plantilla elegida en el asistente de página. */
+  pageTemplateId?: string;
+  /** Componentes permitidos mostrados en OWNER_PAGE_SECTIONS (ids en orden). */
+  pageComponentChoices?: string[];
+  /** Secciones elegidas/ajustadas para el borrador. */
+  pageSections?: SectionConfig[];
+  /** En OWNER_PAGE_ORDER: true cuando esperamos los números del nuevo orden. */
+  awaitingOrder?: boolean;
+  /** Paletas libres ofrecidas en OWNER_PAGE_STYLE. */
+  pagePaletteOptions?: PagePalette[];
+  /** Familia preferida para rotar las opciones de paleta ("otra"). */
+  pagePalettePreferredFamily?: PaletteFamily;
+  /** Paleta elegida para el borrador en OWNER_PAGE_CONFIRM. */
+  pagePalette?: PagePalette;
+  /** Token de vista previa del borrador guardado. */
+  pagePreviewToken?: string;
 }
 
 export interface EngineInput {

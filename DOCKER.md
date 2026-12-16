@@ -33,6 +33,7 @@ cd "C:\Users\Wiliamm\Desktop\startup pro\proyecto-agenda"
 | Servicio  | Origen                                                       | Función                                                                                                   |
 | --------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | `db`      | `postgres:17-alpine`                                         | Base de datos con volumen `dbdata`, `healthcheck` con `pg_isready` y `docker/postgres-init.sql` montado.    |
+| `bot`     | Build local, etapa `builder`                                 | Worker del bot de WhatsApp (Baileys). Usa `APP_URL` para armar los links de vista previa y publicación de la página. |
 | `app`     | Build local (`Dockerfile`, multi-stage, salida standalone)   | Next.js en el puerto 3000, usuario no root `nextjs`, arranca cuando `db` está `healthy`.                    |
 | `migrate` | Build local, etapa `builder`, perfil `setup`                 | Ejecución única: `npx prisma db push` y, si `SEED_DEMO=1`, el seed demo. Termina y se retira.               |
 
@@ -233,6 +234,7 @@ Consideraciones:
 | `The table public.User does not exist`, error `P2021` o fallos al consultar cualquier modelo | El esquema nunca se aplicó a este volumen (base recién creada o `migrate` no se ejecutó). | Ejecuta `docker compose --profile setup run --rm migrate`. El proyecto no usa migraciones versionadas: el esquema se sincroniza con `prisma db push`. |
 | El seed no se carga (`Seed omitido`), el login falla tras cambiar `JWT_SECRET`, o `Environment variable not found: DATABASE_URL` al usar Prisma a mano | `SEED_DEMO` vale `0` por defecto, `.env.docker` no se pasó con `--env-file` (Compose usa el `.env` de desarrollo) o faltan variables al ejecutar Prisma fuera de Compose. | Pon `SEED_DEMO=1` y un `JWT_SECRET` propio en `.env.docker` y ejecuta `migrate`/`up` con `--env-file .env.docker` (o `-e SEED_DEMO=1`). Para comandos sueltos, exporta `DATABASE_URL` en la misma línea. Al rotar `JWT_SECRET` se invalidan las sesiones abiertas. |
 | `EACCES: permission denied` o `could not change permissions of directory "/var/lib/postgresql/data"` y `db` reiniciándose en bucle | El volumen `dbdata` quedó con propietario o formato distinto (creado por `root`/`sudo`, bind-mount de Windows o de otra versión de Postgres). | Lo más rápido: `docker compose down -v` y volver a levantar (borra los datos). Si necesitas conservarlos: `docker compose exec -u root db chown -R postgres:postgres /var/lib/postgresql/data` y luego `docker compose restart db`. |
+| Los links que envía el bot por WhatsApp apuntan a `http://localhost:3000` o fallan | El servicio `bot` arma los links de vista previa/publicación con `APP_URL` (por defecto `http://localhost:3000`). | Define `APP_URL="https://tu-dominio.com"` en `.env.docker` y recrea `bot` y `app`: `docker compose --env-file .env.docker up -d --force-recreate app bot`. |
 
 ---
 

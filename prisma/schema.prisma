@@ -94,6 +94,28 @@ enum ConversationState {
   RESCHEDULE_DATE
   RESCHEDULE_SLOT
   HANDOFF
+  // Flujo del dueño para armar su página pública desde WhatsApp.
+  OWNER_MENU
+  OWNER_PAGE_TEMPLATE
+  OWNER_PAGE_SECTIONS
+  OWNER_PAGE_ORDER
+  OWNER_PAGE_STYLE
+  OWNER_PAGE_CONFIRM
+}
+
+/// Estado de la página pública generada con el page builder.
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Estado de la suscripción que habilita la página propia del negocio.
+enum SubscriptionStatus {
+  PENDING
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELED
 }
 
 enum WhatsAppDirection {
@@ -142,6 +164,10 @@ model Tenant {
   // WhatsApp (visible en Vitrina; el bot se conecta en una fase posterior)
   whatsappNumber String?
 
+  // Vinculación segura del WhatsApp del dueño para configurar su página.
+  ownerLinkCode          String?
+  ownerLinkCodeExpiresAt DateTime? @db.Timestamptz(3)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -156,6 +182,9 @@ model Tenant {
   businessHours         BusinessHour[]
   whatsappAccount       WhatsAppAccount?
   whatsappConversations WhatsAppConversation[]
+  subscription          Subscription?
+  businessPage          BusinessPage?
+  ownerPhones           TenantOwnerPhone[]
 
   // Panel de plataforma (superadministrador)
   plan            String  @default("BASIC")
@@ -463,6 +492,71 @@ model WhatsAppConversation {
   @@unique([tenantId, waId])
   @@index([tenantId, lastMessageAt])
   @@map("whatsapp_conversations")
+}
+
+/// Suscripción que habilita la página pública del negocio.
+/// En v1 la activación es manual desde superadmin (provider = MANUAL); el
+/// modelo ya guarda los ids del proveedor para conectar pagos después.
+model Subscription {
+  id                     String             @id @default(uuid())
+  tenantId               String             @unique
+  plan                   String             @default("PAGE")
+  status                 SubscriptionStatus @default(PENDING)
+  provider               String             @default("MANUAL")
+  providerCustomerId     String?
+  providerSubscriptionId String?
+  currentPeriodEnd       DateTime?          @db.Timestamptz(3)
+  cancelAtPeriodEnd      Boolean            @default(false)
+  createdAt              DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime           @updatedAt @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@map("subscriptions")
+}
+
+/// Configuración de la página pública del negocio (page builder).
+/// Las firmas únicas solo se llenan cuando la página está PUBLISHED: así dos
+/// páginas publicadas nunca comparten diseño ni paleta. Los borradores pueden
+/// coexistir sin reservar.
+model BusinessPage {
+  id              String     @id @default(uuid())
+  tenantId        String     @unique
+  status          PageStatus @default(DRAFT)
+  templateId      String     @default("studio")
+  /// Array ordenado de { id, variant } validado contra el registro de componentes.
+  sections        Json       @default("[]")
+  /// Paleta completa { family, accent, paper, ... } (PagePalette).
+  palette         Json?
+  layoutSignature String?    @unique
+  colorSignature  String?    @unique
+  designSignature String?    @unique
+  previewToken    String?
+  publishedAt     DateTime?  @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@map("business_pages")
+}
+
+/// Números de WhatsApp autorizados como dueño/administrador de la página.
+/// Solo se vinculan con el código temporal que se genera en /admin/whatsapp.
+model TenantOwnerPhone {
+  id        String   @id @default(uuid())
+  tenantId  String
+  phone     String
+  label     String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, phone])
+  @@index([phone])
+  @@map("tenant_owner_phones")
 }
 
 model WhatsAppMessage {

@@ -7,6 +7,8 @@
  * texto blanco.
  */
 
+import type { PagePalette } from "@/lib/page-builder/types";
+
 export const VITRINA_THEME_NAMES = ["TERRACOTTA", "SAGE", "NOIR"] as const;
 export type VitrinaThemeName = (typeof VITRINA_THEME_NAMES)[number];
 
@@ -104,6 +106,30 @@ export function themeToCssVars(theme: VitrinaTheme): Record<string, string> {
     "--accent-hover": theme.brand,
     "--accent": theme.brand,
     "--ring": `${theme.brand}40`,
+  };
+}
+
+/**
+ * Variables CSS equivalentes a las de `themeToCssVars`, pero a partir de la
+ * paleta configurada en el page builder (`BusinessPage.palette`).
+ */
+export function pagePaletteToCssVars(palette: PagePalette): Record<string, string> {
+  return {
+    "--vit-paper": palette.paper,
+    "--vit-surface": palette.surface,
+    "--vit-ink": palette.ink,
+    "--vit-muted": palette.muted,
+    "--vit-dim": palette.dim,
+    "--vit-line": palette.line,
+    "--vit-line-soft": palette.lineSoft,
+    "--vit-brand": palette.brand,
+    "--vit-brand-deep": palette.brandDeep,
+    "--vit-brand-mid": palette.brandMid,
+    "--vit-accent": palette.accent,
+    "--vit-on-brand": palette.onBrand,
+    "--accent-hover": palette.brand,
+    "--accent": palette.brand,
+    "--ring": `${palette.brand}40`,
   };
 }
 

@@ -6,6 +6,8 @@ import { UserRole } from "@prisma/client";
 import { getVertical, isVerticalId } from "@/lib/verticals";
 import { redirect } from "next/navigation";
 import { rateLimit, limpiarLimite } from "@/lib/rate-limit";
+import { ensureSubscription } from "@/lib/billing/subscription";
+import { ensureBusinessPage } from "@/lib/page-builder/design";
 
 export async function loginAction(formData: FormData) {
   const email = (formData.get("email") as string)?.trim().toLowerCase();
@@ -190,6 +192,20 @@ export async function registerTenantAction(formData: FormData) {
 
       return { tenant, user };
     });
+
+    // Suscripción y página pública iniciales (borrador). Un fallo acá no debe
+    // impedir que el negocio quede registrado.
+    try {
+      await ensureSubscription(result.tenant.id, { plan: "PAGE", status: "PENDING" });
+    } catch (pageError) {
+      console.error("Error al crear suscripción inicial del negocio:", pageError);
+    }
+
+    try {
+      await ensureBusinessPage(result.tenant.id);
+    } catch (pageError) {
+      console.error("Error al crear borrador inicial de la página:", pageError);
+    }
 
     // Iniciar sesión inmediatamente
     await setSessionCookie({

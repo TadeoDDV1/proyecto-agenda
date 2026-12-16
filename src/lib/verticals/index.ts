@@ -25,7 +25,7 @@ export const VERTICAL_IDS = [
 
 export type VerticalId = (typeof VERTICAL_IDS)[number];
 
-export type PortalTemplate = "studio" | "clinic";
+export type PortalTemplate = "studio" | "clinic" | "compact" | "ritual";
 
 export interface VerticalTerms {
   service: string;
@@ -164,7 +164,7 @@ export const VERTICALS: Record<VerticalId, VerticalConfig> = {
       professionals: "Manicuristas",
     },
     portal: {
-      template: "studio",
+      template: "ritual",
       sections: ["services", "team", "reviews", "space"],
     },
     presets: {
@@ -194,7 +194,7 @@ export const VERTICALS: Record<VerticalId, VerticalConfig> = {
       resource: "Cabina",
     },
     portal: {
-      template: "studio",
+      template: "ritual",
       sections: ["services", "team", "reviews", "space"],
     },
     presets: {
@@ -223,7 +223,7 @@ export const VERTICALS: Record<VerticalId, VerticalConfig> = {
       resource: "Cabina",
     },
     portal: {
-      template: "studio",
+      template: "ritual",
       sections: ["services", "team", "reviews", "space"],
     },
     presets: {
@@ -477,7 +477,7 @@ export const VERTICALS: Record<VerticalId, VerticalConfig> = {
       resource: "Recurso",
     },
     portal: {
-      template: "studio",
+      template: "compact",
       sections: ["services", "team", "reviews", "space"],
     },
     presets: {

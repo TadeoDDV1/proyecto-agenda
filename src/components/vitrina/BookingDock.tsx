@@ -8,6 +8,7 @@ import {
   getUpcomingAvailabilityAction,
 } from "@/app/actions/booking";
 import { formatCurrency } from "@/lib/utils";
+import { getPageCopy } from "@/lib/page-copy";
 import type { AppointmentSummary } from "@/lib/booking/types";
 import styles from "./vitrina.module.css";
 import {
@@ -57,12 +58,17 @@ export function BookingDock({
   services,
   staff,
   todayKey,
+  templateId,
+  vertical,
 }: {
   tenant: BookingTenant;
   services: PublicService[];
   staff: PublicStaff[];
   todayKey: string;
+  templateId?: string;
+  vertical?: string;
 }) {
+  const copy = getPageCopy(vertical, tenant.name, tenant.currency);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const [open, setOpen] = useState(false);
@@ -254,7 +260,7 @@ export function BookingDock({
 
   async function submit() {
     if (!name.trim() || !phone.trim()) {
-      setError("Necesitamos tu nombre y un teléfono de contacto.");
+      setError(copy.booking.nameRequiredError);
       return;
     }
 
@@ -300,16 +306,16 @@ export function BookingDock({
 
   return (
     <>
-      <div className={styles.dock}>
+      <div className={styles.dock} data-template={templateId}>
         <div className={`${styles.shell} ${styles.dockInner}`}>
           <button
             type="button"
             className={styles.dockField}
             onClick={() => openAt(1)}
           >
-            <span className={styles.dockLabel}>Servicio</span>
+            <span className={styles.dockLabel}>{copy.booking.service}</span>
             <span className={styles.dockValue}>
-              {selectedService?.name ?? "Elegí un servicio"}
+              {selectedService?.name ?? copy.booking.serviceFallback}
             </span>
           </button>
 
@@ -318,9 +324,9 @@ export function BookingDock({
             className={styles.dockField}
             onClick={() => openAt(3)}
           >
-            <span className={styles.dockLabel}>Fecha</span>
+            <span className={styles.dockLabel}>{copy.booking.date}</span>
             <span className={styles.dockValue}>
-              {dateKey ? dayLabel(dateKey, todayKey) : "Elegí fecha"}
+              {dateKey ? dayLabel(dateKey, todayKey) : copy.booking.chooseDate}
             </span>
           </button>
 
@@ -329,8 +335,10 @@ export function BookingDock({
             className={styles.dockField}
             onClick={() => openAt(3)}
           >
-            <span className={styles.dockLabel}>Hora</span>
-            <span className={styles.dockValue}>{time || "Elegí hora"}</span>
+            <span className={styles.dockLabel}>{copy.booking.time}</span>
+            <span className={styles.dockValue}>
+              {time || copy.booking.chooseTime}
+            </span>
           </button>
 
           <button
@@ -338,7 +346,7 @@ export function BookingDock({
             className={styles.dockCta}
             onClick={() => openAt(1)}
           >
-            Reservar
+            {copy.cta.bookShort}
           </button>
         </div>
       </div>
@@ -355,22 +363,25 @@ export function BookingDock({
             role="dialog"
             aria-modal="true"
             aria-labelledby="vitrina-sheet-title"
+            data-template={templateId}
           >
             <div className={styles.sheetHead}>
               <div>
                 <p className={styles.sheetKicker}>
-                  {result ? "Reserva confirmada" : "Reservar en " + tenant.name}
+                  {result
+                    ? copy.booking.confirmedKicker
+                    : copy.booking.sheetKicker}
                 </p>
                 <h2 id="vitrina-sheet-title" className={styles.sheetTitle}>
                   {result
-                    ? "Nos vemos pronto"
+                    ? copy.booking.confirmedTitle
                     : step === 1
-                      ? "Elegí tu servicio"
+                      ? copy.booking.stepService
                       : step === 2
-                        ? "¿Con quién?"
+                        ? copy.booking.stepStaff
                         : step === 3
-                          ? "Fecha y hora"
-                          : "Tus datos"}
+                          ? copy.booking.stepDateTime
+                          : copy.booking.stepDetails}
                 </h2>
               </div>
               <button
@@ -378,7 +389,7 @@ export function BookingDock({
                 type="button"
                 className={styles.close}
                 onClick={close}
-                aria-label="Cerrar reserva"
+                aria-label={copy.booking.closeLabel}
               >
                 <X size={18} />
               </button>
@@ -409,39 +420,40 @@ export function BookingDock({
                   <div className={styles.successIcon}>
                     <Check size={30} />
                   </div>
-                  <h3 className={styles.successTitle}>Cita confirmada</h3>
+                  <h3 className={styles.successTitle}>
+                    {copy.booking.confirmedHeading}
+                  </h3>
                   <p className={styles.successText}>
-                    Te esperamos en {tenant.name}. Guardá este código para
-                    identificarte en el salón.
+                    {copy.booking.confirmedText}
                   </p>
                   <span className={styles.code}>{result.confirmationCode}</span>
 
                   <div className={styles.ticket}>
                     <div className={styles.summaryRow}>
-                      <span>Servicio</span>
+                      <span>{copy.booking.summaryService}</span>
                       <span>{result.serviceName}</span>
                     </div>
                     <div className={styles.summaryRow}>
-                      <span>Profesional</span>
+                      <span>{copy.booking.summaryProfessional}</span>
                       <span>{result.staffName}</span>
                     </div>
                     <div className={styles.summaryRow}>
-                      <span>Fecha</span>
+                      <span>{copy.booking.summaryDate}</span>
                       <span>{longDate(result.localDate)}</span>
                     </div>
                     <div className={styles.summaryRow}>
-                      <span>Hora</span>
-                      <span>{result.localTime} h</span>
+                      <span>{copy.booking.summaryTime}</span>
+                      <span>{result.localTime}</span>
                     </div>
                     <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
-                      <span>Total en el salón</span>
+                      <span>{copy.booking.summaryTotal}</span>
                       <span>{formatCurrency(result.totalPrice, tenant.currency)}</span>
                     </div>
                   </div>
                 </div>
               ) : step === 1 ? (
                 <div>
-                  <p className={styles.stepLabel}>Servicios disponibles</p>
+                  <p className={styles.stepLabel}>{copy.booking.availableServices}</p>
                   <div className={styles.optionList}>
                     {services.map((service) => (
                       <button
@@ -479,7 +491,7 @@ export function BookingDock({
               ) : step === 2 ? (
                 <div>
                   <p className={styles.stepLabel}>
-                    {selectedService?.name ?? "Servicio"}
+                    {selectedService?.name ?? copy.booking.service}
                   </p>
                   <div className={styles.optionList}>
                     <button
@@ -493,9 +505,9 @@ export function BookingDock({
                       }}
                     >
                       <span className={styles.optionMain}>
-                        <span className={styles.optionName}>Cualquiera disponible</span>
+                        <span className={styles.optionName}>{copy.booking.staffAny}</span>
                         <span className={styles.optionMeta}>
-                          Te asignamos al primero con lugar
+                          {copy.booking.staffAnyNote}
                         </span>
                       </span>
                       {staffChoice === "any" && <Check size={18} />}
@@ -503,7 +515,7 @@ export function BookingDock({
                   </div>
 
                   <p className={styles.stepLabel} style={{ marginTop: 18 }}>
-                    O elegí a alguien
+                    {copy.booking.staffChoose}
                   </p>
                   <div className={styles.staffGrid}>
                     {eligibleStaff.map((member) => (
@@ -521,7 +533,7 @@ export function BookingDock({
                         <span className={styles.staffAvatar}>
                           {member.avatarUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={member.avatarUrl} alt="" />
+                            <img src={member.avatarUrl} alt="" loading="lazy" />
                           ) : (
                             member.displayName.charAt(0)
                           )}
@@ -529,7 +541,7 @@ export function BookingDock({
                         <span>
                           <span className={styles.staffName}>{member.displayName}</span>
                           <span className={styles.staffRole}>
-                            {member.specialties || "Especialista"}
+                            {member.specialties || copy.team.roleFallback}
                           </span>
                         </span>
                       </button>
@@ -538,10 +550,10 @@ export function BookingDock({
                 </div>
               ) : step === 3 ? (
                 <div>
-                  <p className={styles.stepLabel}>Próximos 7 días</p>
+                  <p className={styles.stepLabel}>{copy.booking.daysAhead}</p>
                   <div className={styles.dayStrip}>
                     {loadingDays && days.length === 0 && (
-                      <span className={styles.empty}>Consultando agenda…</span>
+                      <span className={styles.empty}>{copy.booking.loadingDays}</span>
                     )}
                     {days.map((day) => (
                       <button
@@ -573,21 +585,25 @@ export function BookingDock({
                           {Number(day.dateKey.slice(8, 10))}
                         </span>
                         <span className={styles.dayCount}>
-                          {day.isClosed ? "cerrado" : day.count > 0 ? `${day.count} libres` : "sin cupo"}
+                          {day.isClosed
+                            ? copy.booking.closed
+                            : day.count > 0
+                              ? `${day.count} ${copy.booking.free}`
+                              : copy.booking.noCapacity}
                         </span>
                       </button>
                     ))}
                   </div>
 
                   <p className={styles.stepLabel}>
-                    {dateKey ? longDate(dateKey) : "Elegí un día"}
+                    {dateKey ? longDate(dateKey) : copy.booking.chooseDate}
                   </p>
 
                   {loadingSlots || loadingDays ? (
-                    <p className={styles.empty}>Buscando horarios…</p>
+                    <p className={styles.empty}>{copy.booking.loadingSlots}</p>
                   ) : slots.length === 0 ? (
                     <p className={styles.empty}>
-                      No quedan horarios para ese día. Probá con otra fecha.
+                      {copy.booking.noSlots}
                     </p>
                   ) : (
                     <div className={styles.slotGrid}>
@@ -608,87 +624,89 @@ export function BookingDock({
                   )}
 
                   <p className={styles.stepLabel} style={{ marginTop: 20 }}>
-                    Profesional
+                    {copy.booking.professional}
                   </p>
                   <p className={styles.optionMeta}>
                     {displayStaff
-                      ? `${displayStaff.displayName}${selectedStaff ? "" : " (asignado)"}`
-                      : "Cualquiera disponible"}
+                      ? `${displayStaff.displayName}${
+                          selectedStaff ? "" : ` ${copy.booking.staffAssignedSuffix}`
+                        }`
+                      : copy.booking.staffAny}
                   </p>
                 </div>
               ) : (
                 <div>
                   <label className={styles.field}>
-                    <span className={styles.label}>Nombre completo</span>
+                    <span className={styles.label}>{copy.booking.nameLabel}</span>
                     <input
                       className={styles.input}
                       value={name}
                       onChange={(event) => setName(event.target.value)}
                       autoComplete="name"
-                      placeholder="Ej. Juan Pérez"
+                      placeholder={copy.booking.namePlaceholder}
                     />
                   </label>
 
                   <label className={styles.field}>
-                    <span className={styles.label}>Teléfono / WhatsApp</span>
+                    <span className={styles.label}>{copy.booking.phoneLabel}</span>
                     <input
                       className={styles.input}
                       value={phone}
                       onChange={(event) => setPhone(event.target.value)}
                       autoComplete="tel"
                       inputMode="tel"
-                      placeholder="+52 55 1234 5678"
+                      placeholder={copy.booking.phonePlaceholder}
                     />
                   </label>
 
                   <label className={styles.field}>
-                    <span className={styles.label}>Correo (opcional)</span>
+                    <span className={styles.label}>{copy.booking.emailLabel}</span>
                     <input
                       className={styles.input}
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
                       autoComplete="email"
                       type="email"
-                      placeholder="tu@correo.com"
+                      placeholder={copy.booking.emailPlaceholder}
                     />
                   </label>
 
                   <label className={styles.field}>
-                    <span className={styles.label}>Notas (opcional)</span>
+                    <span className={styles.label}>{copy.booking.notesLabel}</span>
                     <textarea
                       className={`${styles.input} ${styles.textarea}`}
                       value={notes}
                       onChange={(event) => setNotes(event.target.value)}
                       rows={3}
-                      placeholder="Preferencias, alergias, referencias…"
+                      placeholder={copy.booking.notesPlaceholder}
                     />
                   </label>
 
                   <div className={styles.summary}>
                     <div className={styles.summaryRow}>
-                      <span>Servicio</span>
+                      <span>{copy.booking.summaryService}</span>
                       <span>{selectedService?.name}</span>
                     </div>
                     <div className={styles.summaryRow}>
-                      <span>Profesional</span>
-                      <span>{displayStaff?.displayName ?? "Cualquiera disponible"}</span>
+                      <span>{copy.booking.summaryProfessional}</span>
+                      <span>{displayStaff?.displayName ?? copy.booking.staffAny}</span>
                     </div>
                     <div className={styles.summaryRow}>
-                      <span>Fecha</span>
+                      <span>{copy.booking.summaryDate}</span>
                       <span>{dateKey ? longDate(dateKey) : "—"}</span>
                     </div>
                     <div className={styles.summaryRow}>
-                      <span>Hora</span>
-                      <span>{time ? `${time} h` : "—"}</span>
+                      <span>{copy.booking.summaryTime}</span>
+                      <span>{time || "—"}</span>
                     </div>
                     <div className={styles.summaryRow}>
-                      <span>Duración</span>
+                      <span>{copy.booking.summaryDuration}</span>
                       <span>
                         {selectedService ? `${selectedService.durationMinutes} min` : "—"}
                       </span>
                     </div>
                     <div className={`${styles.summaryRow} ${styles.summaryTotal}`}>
-                      <span>Total</span>
+                      <span>{copy.booking.summaryTotal}</span>
                       <span>
                         {selectedService
                           ? formatCurrency(selectedService.price, tenant.currency)
@@ -708,7 +726,7 @@ export function BookingDock({
                   onClick={close}
                   style={{ width: "100%" }}
                 >
-                  Listo
+                  {copy.booking.done}
                 </button>
               ) : (
                 <>
@@ -723,7 +741,7 @@ export function BookingDock({
                     style={{ visibility: step === 1 ? "hidden" : "visible" }}
                   >
                     <ArrowLeft size={15} style={{ verticalAlign: "-2px", marginRight: 4 }} />
-                    Atrás
+                    {copy.booking.back}
                   </button>
 
                   {step < 4 ? (
@@ -733,7 +751,7 @@ export function BookingDock({
                       disabled={!canContinue}
                       onClick={() => setStep((current) => (current + 1) as Step)}
                     >
-                      Continuar
+                      {copy.booking.next}
                       <ArrowRight size={16} />
                     </button>
                   ) : (
@@ -743,7 +761,7 @@ export function BookingDock({
                       disabled={submitting}
                       onClick={submit}
                     >
-                      {submitting ? "Confirmando…" : "Confirmar cita"}
+                      {submitting ? copy.booking.confirming : copy.booking.confirm}
                       {!submitting && <Check size={16} />}
                     </button>
                   )}

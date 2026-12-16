@@ -3,8 +3,15 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireSuperadmin, parseFeatures } from "@/lib/superadmin";
 import { TenantConfigForm } from "@/components/TenantConfigForm";
+import { SubscriptionForm } from "@/components/SubscriptionForm";
 import { ResetPasswordButton } from "@/components/ResetPasswordButton";
 import { ImpersonateButton } from "@/components/ImpersonateButton";
+import {
+  SUBSCRIPTION_PROVIDER_LABELS,
+  SUBSCRIPTION_STATUS_LABELS,
+  type SubscriptionProvider,
+  type SubscriptionStatusValue,
+} from "@/lib/billing/plans";
 
 export default async function TenantDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireSuperadmin();
@@ -14,6 +21,8 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
     where: { id },
     include: {
       users: { orderBy: { createdAt: "asc" } },
+      subscription: true,
+      businessPage: true,
       _count: { select: { users: true, staff: true, services: true, customers: true, appointments: true } },
     },
   });
@@ -38,6 +47,33 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
   });
 
   const features = parseFeatures(tenant.features);
+  const subscription = tenant.subscription;
+  const businessPage = tenant.businessPage;
+  const subStatusLabel = subscription
+    ? SUBSCRIPTION_STATUS_LABELS[subscription.status as SubscriptionStatusValue] ??
+      subscription.status
+    : "Sin suscripción";
+  const subProviderLabel = subscription
+    ? SUBSCRIPTION_PROVIDER_LABELS[subscription.provider as SubscriptionProvider] ??
+      subscription.provider
+    : null;
+  const periodEndLabel = subscription?.currentPeriodEnd
+    ? new Date(subscription.currentPeriodEnd).toLocaleDateString("es-MX", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : null;
+  const pagePublishedLabel =
+    businessPage?.publishedAt && businessPage.status === "PUBLISHED"
+      ? new Date(businessPage.publishedAt).toLocaleDateString("es-MX", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : null;
 
   return (
     <div className="space-y-6">
@@ -75,6 +111,93 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
             <p className="text-2xl font-display mt-1">{value}</p>
           </div>
         ))}
+      </div>
+
+      <div className="rounded-xl border border-border bg-panel p-4 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
+              Suscripción y página
+            </p>
+            <p className="text-sm mt-1">
+              Suscripción: <strong>{subStatusLabel}</strong>
+              {subscription && (
+                <>
+                  {" "}· Plan {subscription.plan}
+                  {subProviderLabel ? ` · ${subProviderLabel}` : ""}
+                </>
+              )}
+            </p>
+            <p className="text-xs text-muted mt-1">
+              {subscription
+                ? periodEndLabel
+                  ? `Periodo vigente hasta ${periodEndLabel}${
+                      subscription.cancelAtPeriodEnd
+                        ? " · cancelación al final del periodo"
+                        : ""
+                    }`
+                  : subscription.cancelAtPeriodEnd
+                    ? "Sin fecha de fin de periodo · cancelación al final del periodo"
+                    : "Sin fecha de fin de periodo."
+                : "Sin suscripción registrada; créala con el formulario para habilitar la página."}
+            </p>
+            <p className="text-xs text-muted mt-1">
+              Página pública:{" "}
+              <strong className="text-foreground">
+                {businessPage
+                  ? businessPage.status === "PUBLISHED"
+                    ? "Publicada"
+                    : "Borrador"
+                  : "Sin página creada"}
+              </strong>
+              {pagePublishedLabel ? ` · desde ${pagePublishedLabel}` : ""}
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-1 text-xs sm:items-end">
+            {businessPage?.previewToken && (
+              <a
+                href={`/b/${tenant.slug}?preview=${businessPage.previewToken}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] text-accent-warm hover:underline"
+              >
+                Ver vista previa ↗
+              </a>
+            )}
+            {businessPage?.status === "PUBLISHED" && (
+              <a
+                href={`/b/${tenant.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] text-accent-warm hover:underline"
+              >
+                Ver página pública ↗
+              </a>
+            )}
+            {!businessPage && (
+              <span className="text-[11px] text-dim">
+                Se crea al abrir «Mi página».
+              </span>
+            )}
+          </div>
+        </div>
+
+        <SubscriptionForm
+          tenantId={tenant.id}
+          subscription={
+            subscription
+              ? {
+                  plan: subscription.plan,
+                  status: subscription.status,
+                  provider: subscription.provider,
+                  currentPeriodEnd: subscription.currentPeriodEnd
+                    ? subscription.currentPeriodEnd.toISOString()
+                    : null,
+                  cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+                }
+              : null
+          }
+        />
       </div>
 
       <div className="rounded-xl border border-border bg-panel p-4">

@@ -6,6 +6,14 @@ import {
   formatDateKeyInZone,
   zonedToUtc,
 } from "../src/lib/booking/time";
+import { ensureSubscription } from "../src/lib/billing/subscription";
+import { publishBusinessPageForTenant } from "../src/lib/page-builder/design";
+import {
+  defaultSectionsFor,
+  defaultTemplateForVertical,
+} from "../src/lib/page-builder/registry";
+import { paletteFromLegacyTheme } from "../src/lib/page-builder/palette";
+import { prisma as appPrisma } from "../src/lib/prisma";
 
 const prisma = new PrismaClient();
 
@@ -26,6 +34,9 @@ async function main() {
   await prisma.customer.deleteMany();
   await prisma.staffProfile.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.businessPage.deleteMany();
+  await prisma.subscription.deleteMany();
+  await prisma.tenantOwnerPhone.deleteMany();
   await prisma.tenant.deleteMany();
 
   // 2. Crear Tenant (Negocio de ejemplo)
@@ -358,6 +369,30 @@ async function main() {
   });
 
   console.log("✅ Citas de prueba y reseñas registradas");
+
+  // 12. Suscripción activa y página pública publicada del negocio demo
+  const periodEnd = new Date();
+  periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+  await ensureSubscription(tenant.id, {
+    status: "ACTIVE",
+    currentPeriodEnd: periodEnd,
+  });
+
+  const templateId = defaultTemplateForVertical(tenant.vertical);
+  const published = await publishBusinessPageForTenant(tenant.id, {
+    templateId,
+    sections: defaultSectionsFor(templateId),
+    palette: paletteFromLegacyTheme(tenant.brandTheme),
+  });
+  if (!published.ok) {
+    throw new Error(
+      `No se pudo publicar la página de "${tenant.name}": ${published.message}`
+    );
+  }
+  console.log(
+    `✅ Página pública publicada (${templateId}, diseño ${published.design.designSignature.slice(0, 12)})`
+  );
+
   console.log("🎉 Sembrado completado exitosamente.");
 }
 
@@ -367,5 +402,6 @@ main()
     process.exit(1);
   })
   .finally(async () => {
+    await appPrisma.$disconnect();
     await prisma.$disconnect();
   });

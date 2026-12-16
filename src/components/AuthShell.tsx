@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
 import type { ReactNode } from "react";
+import { BrandMark } from "@/components/BrandMark";
 
 interface AuthShellProps {
   eyebrow?: string;
@@ -10,10 +10,23 @@ interface AuthShellProps {
   children: ReactNode;
 }
 
+const displayFont = {
+  fontFamily: "var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif",
+} as const;
+
 const benefits = [
-  "Elige tu giro y arranca con catálogo precargado",
-  "Agenda por profesional, consultorio o cabina",
-  "Portal y bot de WhatsApp sobre la misma disponibilidad",
+  {
+    n: "01",
+    text: "Elige tu giro y arranca con catálogo, servicios y equipo de ejemplo.",
+  },
+  {
+    n: "02",
+    text: "Agenda por profesional, consultorio o cabina, con descansos y zona horaria del negocio.",
+  },
+  {
+    n: "03",
+    text: "Tu página pública y el bot de WhatsApp reservan sobre la misma disponibilidad.",
+  },
 ];
 
 export function AuthShell({
@@ -24,54 +37,52 @@ export function AuthShell({
   children,
 }: AuthShellProps) {
   return (
-    <div className="min-h-screen bg-base lg:grid lg:grid-cols-2">
+    <div className="min-h-screen bg-base text-foreground lg:grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
       {/* Panel de marca */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-surface p-10 lg:flex xl:p-14">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_15%_0%,rgba(31,59,255,0.08),transparent_70%)]"
-        />
-
-        <Link href="/" className="relative flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[3px] border border-accent/35 bg-accent-soft font-display text-sm text-accent">
-            P
-          </span>
-          <span className="font-display text-[15px] tracking-tight text-foreground">
+      <aside className="hidden flex-col justify-between border-r border-border bg-surface px-10 py-12 lg:flex xl:px-16">
+        <Link
+          href="/"
+          className="inline-flex w-fit items-center gap-2.5 text-foreground"
+          aria-label="Pauta, inicio"
+        >
+          <BrandMark size={32} />
+          <span
+            className="text-xl font-extrabold leading-none tracking-[-0.045em]"
+            style={displayFont}
+          >
             Pauta
           </span>
         </Link>
 
-        <div className="relative max-w-md">
-          <p className="eyebrow">
-            Citas · Equipo · WhatsApp
-          </p>
-          <h2 className="mt-4 font-display text-4xl leading-[1.05] tracking-tight text-foreground text-balance xl:text-[2.75rem]">
-            Tu oficio,{" "}
-            <span className="text-accent">en orden.</span>
+        <div className="max-w-md py-10">
+          <h2
+            className="text-[2.5rem] font-bold leading-[0.98] tracking-[-0.045em] text-foreground text-balance xl:text-[3rem]"
+            style={displayFont}
+          >
+            Tu agenda deja de estar en tres lugares.
           </h2>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-            Elige tu giro y arranca con catálogo, equipo y horario listos.
-            Una sola agenda para la web, WhatsApp y el mostrador.
+          <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-muted">
+            Elige tu oficio y arranca con catálogo, equipo y horario listos. Una sola agenda para
+            la web, WhatsApp y el mostrador.
           </p>
 
-          <ul className="mt-8 space-y-3">
+          <ol className="mt-9 max-w-sm border-t border-border">
             {benefits.map((benefit) => (
-              <li key={benefit} className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent-soft text-accent-warm">
-                  <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                </span>
-                <span className="text-xs leading-relaxed text-muted">{benefit}</span>
+              <li
+                key={benefit.n}
+                className="grid grid-cols-[32px_minmax(0,1fr)] gap-3 border-b border-border-subtle py-3.5 text-[13.5px] leading-relaxed text-muted"
+              >
+                <span className="pt-0.5 font-mono text-[11px] text-dim">{benefit.n}</span>
+                <span>{benefit.text}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
 
-        <div className="relative border-t border-border pt-6">
-          <p className="text-[10px] uppercase tracking-[0.14em] text-dim">
-            Demo lista para explorar
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            Entra con la cuenta de ejemplo y recorre el panel con datos reales.
+        <div className="border-t border-border pt-6">
+          <p className="text-[13px] font-semibold text-foreground">Demo lista para explorar</p>
+          <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-muted">
+            Entra con la cuenta de ejemplo y recorre el panel con una barbería precargada.
           </p>
         </div>
       </aside>
@@ -80,36 +91,40 @@ export function AuthShell({
       <div className="flex min-h-screen flex-col">
         <header className="border-b border-border lg:hidden">
           <div className="flex h-14 items-center justify-between px-5">
-            <Link href="/" className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-[2px] border border-accent/35 bg-accent-soft font-display text-xs text-accent">
-                A
-              </span>
-              <span className="font-display text-xs tracking-tight text-foreground">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-foreground"
+              aria-label="Pauta, inicio"
+            >
+              <BrandMark size={26} />
+              <span
+                className="text-lg font-extrabold leading-none tracking-[-0.045em]"
+                style={displayFont}
+              >
                 Pauta
               </span>
             </Link>
             <Link
               href="/"
-              className="text-[11px] font-medium text-muted transition hover:text-foreground"
+              className="text-xs font-medium text-muted transition hover:text-foreground"
             >
               Volver al inicio
             </Link>
           </div>
         </header>
 
-        <main className="flex flex-1 items-center justify-center px-5 py-10 sm:px-8 sm:py-14">
+        <main className="flex flex-1 items-start justify-center px-5 py-9 sm:items-center sm:px-8 sm:py-14">
           <div className={`w-full ${maxWidth}`}>
             <div className="mb-7">
-              <p className="eyebrow mb-2">
-                {eyebrow}
-              </p>
-              <h1 className="font-display text-3xl font-light tracking-tight text-foreground text-balance">
+              {eyebrow ? <p className="text-[12.5px] font-medium text-muted">{eyebrow}</p> : null}
+              <h1
+                className="mt-1.5 text-[2.15rem] font-bold leading-[1.02] tracking-[-0.042em] text-foreground text-balance sm:text-[2.4rem]"
+                style={displayFont}
+              >
                 {title}
               </h1>
               {description && (
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  {description}
-                </p>
+                <p className="mt-3 text-[14px] leading-relaxed text-muted">{description}</p>
               )}
             </div>
 
@@ -117,8 +132,8 @@ export function AuthShell({
           </div>
         </main>
 
-        <footer className="px-5 pb-6 text-center text-[11px] text-dim">
-          Sesiones JWT HttpOnly · Contraseñas bcrypt
+        <footer className="px-5 pb-6 pt-2 text-center text-[11.5px] text-dim">
+          © {new Date().getFullYear()} Pauta. Tus datos quedan separados por negocio.
         </footer>
       </div>
     </div>
